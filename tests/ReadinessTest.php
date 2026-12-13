@@ -46,4 +46,20 @@ class ReadinessTest extends TestCase
         $this->artisan('routewise:scan')->expectsOutputToContain('overall score 85/100')->assertSuccessful();
         $this->artisan('routewise:scan', ['--min' => 90])->assertFailed();
     }
+
+    public function test_the_scan_reports_a_tool_hidden_by_another_with_the_same_name(): void
+    {
+        $tool = fn () => DefinedTool::make('a_list', 'read', 'List every a there is, newest first.', [], fn () => []);
+        \Routewise\Routewise::register(fn () => [$tool()]);
+        \Routewise\Routewise::register(fn () => [$tool()]);
+
+        $this->assertCount(1, \Routewise\Routewise::tools());
+        $this->assertCount(2, \Routewise\Routewise::declared());
+        $this->artisan('routewise:scan')->expectsOutputToContain('Two tools are named a_list')->assertSuccessful();
+    }
+
+    public function test_the_scan_rejects_a_min_that_is_not_a_score(): void
+    {
+        $this->artisan('routewise:scan', ['--min' => 'high'])->assertExitCode(2);
+    }
 }

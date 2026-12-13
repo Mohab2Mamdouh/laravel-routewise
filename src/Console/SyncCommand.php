@@ -22,7 +22,7 @@ class SyncCommand extends Command
         }
 
         try {
-            $tools = Routewise::tools();
+            $tools = Routewise::declared();
             $reporter->sync($tools);
         } catch (Throwable $e) {
             $this->error('Sync failed: '.$e->getMessage());
@@ -30,7 +30,8 @@ class SyncCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info(count($tools).' tools sent.');
+        // Duplicates are reported as an issue, not sent twice.
+        $this->info(count(array_unique(array_map(fn ($tool) => $tool->name(), $tools))).' tools sent.');
 
         return self::SUCCESS;
     }

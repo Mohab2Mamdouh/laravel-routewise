@@ -28,7 +28,7 @@
         "illuminate/routing": "^12.41.1|^13.0",
         "illuminate/support": "^12.41.1|^13.0",
         "illuminate/validation": "^12.41.1|^13.0",
-        "laravel/mcp": "^1.1"
+        "laravel/mcp": "^1.2.1"
     },
     "require-dev": {
         "anthropic-ai/sdk": "^1.8",

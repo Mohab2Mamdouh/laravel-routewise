@@ -4,6 +4,7 @@ namespace Routewise;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
+use Illuminate\Validation\Rule;
 
 /**
  * One tool argument, declared once: it renders the JSON Schema the model sees and
@@ -121,11 +122,18 @@ final class Field
         if ($this->type === 'date') {
             $t->pattern('^\d{4}-\d{2}-\d{2}$');
         }
-        if ($this->min !== null && in_array($this->type, ['integer', 'number'], true)) {
-            $t->min($this->min);
+        // Validation reads min/max as a value for numbers, a length for strings and a size for lists;
+        // the schema says the same, so the model is told the limit before a call fails on it.
+        $numeric = in_array($this->type, ['integer', 'number'], true);
+        $bounded = $numeric || in_array($this->type, ['string', 'date', 'url', 'array'], true);
+        if ($this->min !== null && $bounded) {
+            $t->min($numeric ? $this->min : (int) $this->min);
         }
-        if ($this->max !== null && in_array($this->type, ['integer', 'number'], true)) {
-            $t->max($this->max);
+        if ($this->max !== null && $bounded) {
+            $t->max($numeric ? $this->max : (int) $this->max);
+        }
+        if ($this->type === 'url') {
+            $t->format('uri');
         }
         if ($this->description !== '') {
             $t->description($this->description);
@@ -161,7 +169,7 @@ final class Field
             default => ['string'],
         }];
         if ($this->enum && $this->type !== 'array') {
-            $rules[] = 'in:'.implode(',', $this->enum);
+            $rules[] = self::inRule($this->enum);
         }
         if ($this->min !== null) {
             $rules[] = 'min:'.$this->min;
@@ -176,9 +184,15 @@ final class Field
         if ($this->type === 'array') {
             $out[$key.'.*'] = $this->items === 'integer'
                 ? ['integer', 'min:1']
-                : array_filter(['string', $this->enum ? 'in:'.implode(',', $this->enum) : null]);
+                : array_filter(['string', $this->enum ? self::inRule($this->enum) : null]);
         }
 
         return $out;
+    }
+
+    /** An `in:` rule with every value quoted, so a value holding a comma or a quote stays one value. */
+    private static function inRule(array $values): string
+    {
+        return (string) Rule::in($values);
     }
 }
