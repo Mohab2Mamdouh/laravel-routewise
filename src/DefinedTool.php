@@ -140,6 +140,8 @@ class DefinedTool extends Tool
 
     public static function result(mixed $data): Response
     {
-        return Response::text(is_string($data) ? $data : json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION));
+        // Bad UTF-8 (a binary column, a truncated string) is replaced, not a reason to send nothing;
+        // anything else that can't be encoded throws, so the model gets an error instead of empty text.
+        return Response::text(is_string($data) ? $data : json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
     }
 }

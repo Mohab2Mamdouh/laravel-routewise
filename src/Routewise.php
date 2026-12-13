@@ -35,22 +35,36 @@ final class Routewise
     public static function tools(): array
     {
         $tools = [];
+        foreach (self::declared() as $tool) {
+            $tools[$tool->name()] ??= $tool;
+        }
+
+        return array_values($tools);
+    }
+
+    /**
+     * Every tool as declared, duplicates included, in the order tools() picks from. A second tool with a
+     * name already taken is never listed; the readiness scan uses this to say so instead of hiding it.
+     *
+     * @return array<int, DefinedTool>
+     */
+    public static function declared(): array
+    {
+        $tools = [];
         foreach (self::$sets as $set) {
             $made = $set instanceof Closure ? $set() : app($set)->all();
             foreach ($made as $tool) {
                 if (! $tool instanceof DefinedTool) {
                     throw new InvalidArgumentException('Tool sets must return '.DefinedTool::class.' instances.');
                 }
-                $tools[$tool->name()] ??= $tool;
+                $tools[] = $tool;
             }
         }
         if (config('routewise.routes.enabled')) {
-            foreach (app(RouteTools::class)->all() as $tool) {
-                $tools[$tool->name()] ??= $tool;
-            }
+            array_push($tools, ...app(RouteTools::class)->all());
         }
 
-        return array_values($tools);
+        return $tools;
     }
 
     public static function flush(): void

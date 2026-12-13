@@ -14,7 +14,14 @@ class ScanCommand extends Command
 
     public function handle(): int
     {
-        $report = Readiness::server(Routewise::tools());
+        $min = $this->option('min');
+        if ($min !== null && (! is_numeric($min) || $min < 0 || $min > 100)) {
+            $this->error('--min must be a score from 0 to 100.');
+
+            return self::INVALID;
+        }
+
+        $report = Readiness::server(Routewise::declared());
 
         if ($this->option('json')) {
             $this->line(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
@@ -31,8 +38,6 @@ class ScanCommand extends Command
             $this->info(count($report['tools'])." tools, overall score {$report['score']}/100.");
         }
 
-        $min = $this->option('min');
-
-        return $min !== null && $report['score'] < (int) $min ? self::FAILURE : self::SUCCESS;
+        return $min !== null && $report['score'] < (float) $min ? self::FAILURE : self::SUCCESS;
     }
 }
