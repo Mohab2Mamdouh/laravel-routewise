@@ -48,4 +48,12 @@ class DefinedToolTest extends TestCase
         Event::assertDispatched(ToolCalled::class, fn (ToolCalled $e) => $e->tool === 'pay' && $e->kind === 'write' && ! $e->ok
             && $e->error === 'Declined.' && $e->argumentKeys === ['card'] && $e->userId === null);
     }
+
+    public function test_a_result_with_bad_utf8_is_still_sent(): void
+    {
+        [$ok, $result] = $this->invoke(DefinedTool::make('blob_show', 'read', 'Show a stored blob.', [], fn () => ['name' => "ok\xB1"]));
+
+        $this->assertTrue($ok);
+        $this->assertSame("ok\u{FFFD}", $result['name']);
+    }
 }

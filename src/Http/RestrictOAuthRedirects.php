@@ -17,7 +17,8 @@ class RestrictOAuthRedirects
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethod('POST') && $request->is('oauth/register')) {
+        // By route name too: Mcp::oauthRoutes('custom-prefix') moves the endpoint off oauth/register.
+        if ($request->isMethod('POST') && ($request->routeIs('mcp.oauth.register') || $request->is('oauth/register'))) {
             foreach ((array) $request->input('redirect_uris', []) as $uri) {
                 if (! is_string($uri) || ! self::allowed($uri)) {
                     return response()->json([

@@ -7,7 +7,7 @@ code is the source of truth.
 - **Tools as data.** One `Field` declaration gives the JSON Schema the model sees *and* the validation rules the call is checked against.
 - **Kinds.** Every tool is `read`, `write`, `delete` or `external`. The kind sets the MCP annotations; delete tools always ask for confirmation.
 - **Routes as tools.** Existing routes become tools: arguments come from the path and the FormRequest, and a call runs through the route's own middleware, validation and policies as the signed-in user.
-- **Readiness scan.** `php artisan routewise:scan` scores how well a model can use each tool and says what to fix. `--min=80` gates CI.
+- **Readiness scan.** `php artisan routewise:scan` scores how well a model can use each tool and says what to fix, including a tool hidden by another with the same name. `--min=80` gates CI.
 - **Call log.** Every call fires `ToolCalled` (tool, outcome, duration, argument *names*, user). Listen to it, or send it to the control plane.
 - **Rules and approvals.** Block a kind or a tool in config, or let the control plane decide per kind and per tool: allow, ask a person first, or block.
 - **Behaviour tests.** `php artisan routewise:behaviour` puts your own prompts to a model with the tools on offer and checks which ones it calls, without running any.
@@ -183,3 +183,5 @@ php artisan routewise:behaviour --filter=invoice
 ```bash
 composer install && composer test
 ```
+
+Without PHP on the host, `make install`, `make test` and `make check` (syntax, tests, `composer audit`) run the same in the `composer:2` Docker image.

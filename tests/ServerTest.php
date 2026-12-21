@@ -60,4 +60,13 @@ class ServerTest extends TestCase
         $this->assertFalse(RestrictOAuthRedirects::allowed('http://user:pw@localhost/callback'));
         $this->assertFalse(RestrictOAuthRedirects::allowed('https://localhost/callback'));
     }
+
+    public function test_registration_is_checked_under_a_custom_oauth_prefix(): void
+    {
+        \Illuminate\Support\Facades\Route::middleware(RestrictOAuthRedirects::class)
+            ->post('auth/mcp/register', fn () => response()->json(['ok' => true]))->name('mcp.oauth.register');
+
+        $this->postJson('/auth/mcp/register', ['redirect_uris' => ['https://evil.test/cb']])->assertStatus(400);
+        $this->postJson('/auth/mcp/register', ['redirect_uris' => ['https://claude.ai/api/mcp/auth_callback']])->assertOk();
+    }
 }
